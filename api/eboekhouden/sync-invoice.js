@@ -66,13 +66,19 @@ export default async function handler(request) {
     finalRelationId = relData.id;
   }
 
+  const revenueLedgerId = process.env.EBOEKHOUDEN_REVENUE_LEDGER_ID;
+  if (!revenueLedgerId) {
+    return jsonResponse({ error: 'EBOEKHOUDEN_REVENUE_LEDGER_ID ontbreekt in Vercel.' }, 500);
+  }
+
   let items;
   try {
     items = invoice.items.map((it) => ({
       Quantity: it.qty,
       PricePerUnit: it.price,
       Description: it.desc || '(geen omschrijving)',
-      VatCode: invoice.btwVerlegd ? salesVatCode(0) : salesVatCode(it.btw)
+      VatCode: invoice.btwVerlegd ? salesVatCode(0) : salesVatCode(it.btw),
+      LedgerId: parseInt(revenueLedgerId, 10)
     }));
   } catch (e) {
     return jsonResponse({ error: e.message }, 400);

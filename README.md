@@ -96,6 +96,8 @@ gebouwd tegen de schema's uit hun eigen Swagger-documentatie.
 - `EBOEKHOUDEN_TEMPLATE_ID` — het ID van je factuursjabloon. Vind je via
   Swagger: `GET /v1/invoicetemplate` (met je token bij "Authorize" of als
   header) en "Try it out".
+- `EBOEKHOUDEN_REVENUE_LEDGER_ID` — de omzetrekening waarop factuurregels
+  geboekt worden (bijv. "8000 Omzet groep 1"). Vind je via `GET /v1/ledger`.
 - `EBOEKHOUDEN_BANK_LEDGER_ID` — grootboek-ID van de rekening waarmee je
   uitgaven betaalt (bijv. je zakelijke bankrekening). Vind je via
   `GET /v1/ledger`.
