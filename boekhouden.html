@@ -125,6 +125,9 @@ td.num{ text-align:right; white-space:nowrap; }
           <option value="0">0%</option>
         </select>
       </div>
+      <div class="field-line"><label>Categorie</label>
+        <select id="exp-category"></select>
+      </div>
       <button class="btn" id="add-expense-btn">Toevoegen</button>
     </div>
     <div class="export-row">
@@ -157,6 +160,27 @@ const storage = {
 function fmt(n){
   return new Intl.NumberFormat('nl-NL', {minimumFractionDigits:2, maximumFractionDigits:2}).format(n||0);
 }
+
+// Kostenrekeningen uit jouw e-Boekhouden-administratie (GET /v1/ledger).
+const EXPENSE_CATEGORIES = [
+  { id: 53348182, label: 'Overige kantoorkosten' },
+  { id: 53348175, label: 'Reis- en verblijfkosten' },
+  { id: 53348178, label: 'Kilometervergoeding' },
+  { id: 53348179, label: 'Kantoorbenodigdheden' },
+  { id: 53348172, label: 'Contributies en abonnementen' },
+  { id: 53348184, label: 'Cursussen/seminars' },
+  { id: 53348185, label: 'Vakliteratuur' },
+  { id: 53348181, label: 'Telefoon en internet' },
+  { id: 53348183, label: 'Accountants- en administratiekosten' },
+  { id: 53348186, label: 'Bankkosten' },
+  { id: 53348174, label: 'Representatie en verteer' },
+  { id: 53348180, label: 'Drukwerk, porti en vrachten' }
+];
+
+(function populateCategorySelect(){
+  const sel = document.getElementById('exp-category');
+  sel.innerHTML = EXPENSE_CATEGORIES.map(c => `<option value="${c.id}">${c.label}</option>`).join('');
+})();
 
 async function loadInvoices(){
   const list = await storage.list('invoices:');
@@ -204,18 +228,47 @@ async function renderAll(){
     const btwBedrag = exp.amount * (exp.btw/100);
     uitgavenTotaal += exp.amount;
     btwBetaald += btwBedrag;
-    return `<tr><td>${exp.desc||''}</td><td>${exp.date||''}</td><td class="num">€ ${fmt(exp.amount)}</td><td class="num">${exp.btw}%</td><td class="num">€ ${fmt(btwBedrag)}</td><td><button class="remove-btn" data-id="${exp.id}">×</button></td></tr>`;
+    const syncBtn = exp.syncedEboekhouden
+      ? '<span style="color:var(--signal); font-family:\'JetBrains Mono\', monospace; font-size:11px;">✓ gesynct</span>'
+      : `<button class="btn secondary sync-exp-btn" data-id="${exp.id}" style="padding:3px 8px; font-size:10px;">Sync</button>`;
+    return `<tr><td>${exp.desc||''}</td><td>${exp.categoryLabel||''}</td><td>${exp.date||''}</td><td class="num">€ ${fmt(exp.amount)}</td><td class="num">${exp.btw}%</td><td class="num">€ ${fmt(btwBedrag)}</td><td>${syncBtn}</td><td><button class="remove-btn" data-id="${exp.id}">×</button></td></tr>`;
   });
 
   const expTableEl = document.getElementById('expenses-table');
   if(expenses.length === 0){
     expTableEl.innerHTML = '<span class="empty-note">Nog geen uitgaven toegevoegd.</span>';
   } else {
-    expTableEl.innerHTML = `<table><thead><tr><th>Omschrijving</th><th>Datum</th><th>Bedrag</th><th>BTW%</th><th>BTW</th><th></th></tr></thead><tbody>${expRows.join('')}</tbody></table>`;
+    expTableEl.innerHTML = `<table><thead><tr><th>Omschrijving</th><th>Categorie</th><th>Datum</th><th>Bedrag</th><th>BTW%</th><th>BTW</th><th>e-Boekhouden</th><th></th></tr></thead><tbody>${expRows.join('')}</tbody></table>`;
     expTableEl.querySelectorAll('.remove-btn').forEach(btn=>{
       btn.addEventListener('click', async ()=>{
         await storage.delete(btn.dataset.id);
         renderAll();
+      });
+    });
+    expTableEl.querySelectorAll('.sync-exp-btn').forEach(btn=>{
+      btn.addEventListener('click', async ()=>{
+        const id = btn.dataset.id;
+        const exp = expenses.find(e=>e.id === id);
+        if(!exp) return;
+        btn.textContent = '...';
+        try{
+          const res = await fetch('/api/eboekhouden/sync-expense', {
+            method:'POST',
+            headers:{'content-type':'application/json'},
+            body: JSON.stringify({ expense: { desc: exp.desc, date: exp.date, amount: exp.amount, btw: exp.btw, ledgerId: exp.ledgerId } })
+          });
+          const data = await res.json();
+          if(!res.ok){
+            alert(data.error || 'Synchroniseren mislukt.');
+            btn.textContent = 'Sync';
+            return;
+          }
+          await storage.set(id, JSON.stringify({desc: exp.desc, date: exp.date, amount: exp.amount, btw: exp.btw, ledgerId: exp.ledgerId, categoryLabel: exp.categoryLabel, syncedEboekhouden: true}));
+          renderAll();
+        }catch(e){
+          alert('Kon e-Boekhouden niet bereiken.');
+          btn.textContent = 'Sync';
+        }
       });
     });
   }
@@ -233,12 +286,15 @@ document.getElementById('add-expense-btn').addEventListener('click', async ()=>{
   const date = document.getElementById('exp-date').value;
   const amount = parseFloat(document.getElementById('exp-amount').value);
   const btw = parseFloat(document.getElementById('exp-btw').value);
+  const categorySelect = document.getElementById('exp-category');
+  const ledgerId = parseInt(categorySelect.value, 10);
+  const categoryLabel = categorySelect.options[categorySelect.selectedIndex].textContent;
   if(!desc || isNaN(amount) || amount <= 0){
     alert('Vul een omschrijving en een geldig bedrag in.');
     return;
   }
   const id = 'expenses:' + Date.now();
-  await storage.set(id, JSON.stringify({desc, date, amount, btw}));
+  await storage.set(id, JSON.stringify({desc, date, amount, btw, ledgerId, categoryLabel}));
   document.getElementById('exp-desc').value = '';
   document.getElementById('exp-amount').value = '';
   renderAll();

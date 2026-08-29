@@ -250,6 +250,7 @@ table.items td.idx{
 <div class="actions no-print">
   <button class="btn" id="print-btn">Downloaden als PDF (print)</button>
   <button class="btn secondary" id="save-btn">Factuur opslaan</button>
+  <button class="btn secondary" id="sync-eboekhouden-btn">Sync naar e-Boekhouden</button>
   <button class="btn secondary" id="new-btn">Nieuwe factuur</button>
   <span class="status-msg" id="status-msg"></span>
 </div>
@@ -424,15 +425,44 @@ function loadInvoiceData(data){
   recalc();
 }
 
-async function saveDefaultClient(){
+async function saveDefaultClient(extra){
   const toName = document.getElementById('to-name').value;
   const toAddress = document.getElementById('to-address').value;
   const toVat = document.getElementById('to-vat').value;
   if(!toName && !toAddress) return;
+  const existing = await loadDefaultClient();
+  const eboekhoudenRelationId = (extra && extra.eboekhoudenRelationId) || (existing && existing.eboekhoudenRelationId) || null;
   try{
-    await storage.set('client:default', JSON.stringify({toName, toAddress, toVat}));
+    await storage.set('client:default', JSON.stringify({toName, toAddress, toVat, eboekhoudenRelationId}));
   }catch(e){}
 }
+
+document.getElementById('sync-eboekhouden-btn').addEventListener('click', async ()=>{
+  const msg = document.getElementById('status-msg');
+  msg.style.color = 'var(--signal)';
+  msg.textContent = 'Bezig met synchroniseren...';
+  const invoiceData = collectInvoiceData();
+  const client = await loadDefaultClient();
+  try{
+    const res = await fetch('/api/eboekhouden/sync-invoice', {
+      method:'POST',
+      headers:{'content-type':'application/json'},
+      body: JSON.stringify({ invoice: invoiceData, relationId: client && client.eboekhoudenRelationId })
+    });
+    const data = await res.json();
+    if(!res.ok){
+      msg.style.color = 'var(--danger)';
+      msg.textContent = data.error || 'Synchroniseren mislukt.';
+      return;
+    }
+    await saveDefaultClient({ eboekhoudenRelationId: data.relationId });
+    msg.style.color = 'var(--signal)';
+    msg.textContent = 'Factuur ' + data.invoiceNumber + ' aangemaakt in e-Boekhouden.';
+  }catch(e){
+    msg.style.color = 'var(--danger)';
+    msg.textContent = 'Kon e-Boekhouden niet bereiken.';
+  }
+});
 
 async function loadDefaultClient(){
   try{
