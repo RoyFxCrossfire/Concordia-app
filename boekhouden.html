@@ -93,6 +93,7 @@ td.num{ text-align:right; white-space:nowrap; }
   <div class="topnav">
     <a href="index.html">Factuur</a>
     <a href="boekhouden.html" class="active">Boekhouden</a>
+    <a href="#" id="logout-link" style="margin-left:auto;">Uitloggen</a>
   </div>
   <h1>Boekhouden overzicht</h1>
   <p class="sub">Concordia Venture — lokaal overzicht op basis van je facturen en uitgaven. Vervangt e-boekhouden.nl niet, maar geeft snel inzicht.</p>
@@ -263,6 +264,12 @@ document.getElementById('export-csv-btn').addEventListener('click', ()=>{
 });
 
 renderAll();
+
+document.getElementById('logout-link').addEventListener('click', async (e)=>{
+  e.preventDefault();
+  await fetch('/api/logout', { method:'POST' });
+  window.location.href = '/login.html';
+});
 </script>
 </body>
 </html>

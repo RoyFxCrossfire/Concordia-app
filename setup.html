@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<title>Concordia Venture — Account instellen</title>
+<script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Source+Serif+4:ital,wght@0,400;0,600;1,400&family=JetBrains+Mono:wght@400;500&display=swap');
+:root{
+  --ink:#16233C; --paper:#EEF0EA; --paper-2:#F8F8F4; --copper:#B5622E;
+  --signal:#3E6B54; --line:#D3D0C4; --danger:#A32D2D; --text-soft:#5B5F55;
+}
+*{box-sizing:border-box;}
+body{ margin:0; background:var(--paper); font-family:'Source Serif 4', Georgia, serif; color:var(--ink); padding:40px 16px 80px; }
+.wrap{ max-width:480px; margin:0 auto; background:var(--paper-2); border:1px solid var(--line); padding:32px; }
+.wire{ height:3px; background:repeating-linear-gradient(90deg, var(--copper) 0 10px, transparent 10px 16px); margin:0 0 24px; }
+h1{ font-family:'Space Grotesk', sans-serif; font-weight:600; font-size:20px; margin:0 0 4px; }
+.sub{ font-family:'JetBrains Mono', monospace; font-size:11px; color:var(--text-soft); margin:0 0 24px; }
+.field-line{ margin-bottom:14px; }
+.field-line label{ display:block; font-family:'JetBrains Mono', monospace; font-size:10px; color:var(--text-soft); margin-bottom:3px; }
+.field-line input{
+  width:100%; border:none; border-bottom:1px solid var(--line); background:transparent;
+  font-family:'Source Serif 4', serif; font-size:14px; color:var(--ink); padding:6px 0;
+}
+.field-line input:focus{ outline:none; border-bottom-color:var(--copper); }
+.btn{
+  font-family:'Space Grotesk', sans-serif; font-size:13px; font-weight:500; padding:10px 18px;
+  border:1px solid var(--ink); background:var(--ink); color:var(--paper-2); cursor:pointer; width:100%; margin-top:8px;
+}
+.btn:hover{ opacity:0.85; }
+.msg{ font-family:'JetBrains Mono', monospace; font-size:12px; min-height:16px; margin-top:10px; }
+.msg.err{ color:var(--danger); }
+.msg.ok{ color:var(--signal); }
+.result{ display:none; margin-top:24px; border-top:1px solid var(--line); padding-top:20px; }
+.result.show{ display:block; }
+.result h2{ font-family:'Space Grotesk', sans-serif; font-size:13px; text-transform:uppercase; letter-spacing:0.06em; color:var(--copper); margin:0 0 12px; }
+.copy-row{ margin-bottom:14px; }
+.copy-row label{ display:block; font-family:'JetBrains Mono', monospace; font-size:10px; color:var(--text-soft); margin-bottom:4px; }
+.copy-box{
+  font-family:'JetBrains Mono', monospace; font-size:11px; background:var(--paper); border:1px solid var(--line);
+  padding:8px 10px; word-break:break-all; user-select:all; cursor:text;
+}
+#qr-canvas{ margin:12px 0; display:block; }
+.note{ font-family:'JetBrains Mono', monospace; font-size:11px; color:var(--text-soft); line-height:1.6; margin-top:14px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="wire"></div>
+  <h1>Account instellen</h1>
+  <p class="sub">Eenmalig — hierna gebruik je /login.html.</p>
+
+  <form id="setup-form">
+    <div class="field-line"><label>Setup-code (SETUP_SECRET uit Vercel)</label><input id="setup-token" type="password" autocomplete="off" required></div>
+    <div class="field-line"><label>E-mailadres</label><input id="email" type="email" required></div>
+    <div class="field-line"><label>Wachtwoord (min. 8 tekens)</label><input id="password" type="password" minlength="8" required></div>
+    <button class="btn" type="submit">Genereer accountgegevens</button>
+    <div class="msg" id="msg"></div>
+  </form>
+
+  <div class="result" id="result">
+    <h2>Scan met je authenticator-app</h2>
+    <canvas id="qr-canvas"></canvas>
+    <div class="copy-row">
+      <label>Handmatige sleutel (als scannen niet lukt)</label>
+      <div class="copy-box" id="out-secret"></div>
+    </div>
+    <h2>Zet deze in Vercel → Settings → Environment Variables</h2>
+    <div class="copy-row"><label>ADMIN_EMAIL</label><div class="copy-box" id="out-email"></div></div>
+    <div class="copy-row"><label>ADMIN_PASSWORD_HASH</label><div class="copy-box" id="out-hash"></div></div>
+    <div class="copy-row"><label>ADMIN_TOTP_SECRET</label><div class="copy-box" id="out-totp"></div></div>
+    <p class="note">Redeploy daarna het project. Ga vervolgens naar /login.html om in te loggen. Je wachtwoord zelf wordt nergens opgeslagen — alleen de hash hierboven telt.</p>
+  </div>
+</div>
+
+<script>
+document.getElementById('setup-form').addEventListener('submit', async (e)=>{
+  e.preventDefault();
+  const msg = document.getElementById('msg');
+  msg.className = 'msg';
+  msg.textContent = 'Bezig...';
+  const setupToken = document.getElementById('setup-token').value;
+  const email = document.getElementById('email').value.trim();
+  const password = document.getElementById('password').value;
+  try{
+    const res = await fetch('/api/setup', {
+      method:'POST',
+      headers:{'content-type':'application/json'},
+      body: JSON.stringify({ setupToken, email, password })
+    });
+    const data = await res.json();
+    if(!res.ok){
+      msg.className = 'msg err';
+      msg.textContent = data.error || 'Er ging iets mis.';
+      return;
+    }
+    msg.className = 'msg ok';
+    msg.textContent = 'Klaar. Volg de stappen hieronder.';
+    document.getElementById('out-email').textContent = data.email;
+    document.getElementById('out-hash').textContent = data.passwordHash;
+    document.getElementById('out-totp').textContent = data.totpSecret;
+    document.getElementById('out-secret').textContent = data.totpSecret;
+    document.getElementById('result').classList.add('show');
+    QRCode.toCanvas(document.getElementById('qr-canvas'), data.otpauthUri, { width: 220 });
+  }catch(err){
+    msg.className = 'msg err';
+    msg.textContent = 'Kon de server niet bereiken.';
+  }
+});
+</script>
+</body>
+</html>

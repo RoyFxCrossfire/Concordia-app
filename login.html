@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<title>Concordia Venture — Inloggen</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Source+Serif+4:ital,wght@0,400;0,600;1,400&family=JetBrains+Mono:wght@400;500&display=swap');
+:root{
+  --ink:#16233C; --paper:#EEF0EA; --paper-2:#F8F8F4; --copper:#B5622E;
+  --signal:#3E6B54; --line:#D3D0C4; --danger:#A32D2D; --text-soft:#5B5F55;
+}
+*{box-sizing:border-box;}
+body{ margin:0; background:var(--paper); font-family:'Source Serif 4', Georgia, serif; color:var(--ink); padding:60px 16px; display:flex; justify-content:center; }
+.wrap{ max-width:380px; width:100%; background:var(--paper-2); border:1px solid var(--line); padding:32px; height:fit-content; }
+.wire{ height:3px; background:repeating-linear-gradient(90deg, var(--copper) 0 10px, transparent 10px 16px); margin:0 0 24px; }
+h1{ font-family:'Space Grotesk', sans-serif; font-weight:600; font-size:20px; margin:0 0 20px; }
+.field-line{ margin-bottom:16px; }
+.field-line label{ display:block; font-family:'JetBrains Mono', monospace; font-size:10px; color:var(--text-soft); margin-bottom:3px; }
+.field-line input{
+  width:100%; border:none; border-bottom:1px solid var(--line); background:transparent;
+  font-family:'Source Serif 4', serif; font-size:14px; color:var(--ink); padding:6px 0;
+}
+.field-line input:focus{ outline:none; border-bottom-color:var(--copper); }
+#code{ font-family:'JetBrains Mono', monospace; letter-spacing:0.2em; font-size:16px; }
+.btn{
+  font-family:'Space Grotesk', sans-serif; font-size:13px; font-weight:500; padding:10px 18px;
+  border:1px solid var(--ink); background:var(--ink); color:var(--paper-2); cursor:pointer; width:100%; margin-top:6px;
+}
+.btn:hover{ opacity:0.85; }
+.msg{ font-family:'JetBrains Mono', monospace; font-size:12px; min-height:16px; margin-top:12px; color:var(--danger); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="wire"></div>
+  <h1>Inloggen</h1>
+  <form id="login-form">
+    <div class="field-line"><label>E-mailadres</label><input id="email" type="email" required autofocus></div>
+    <div class="field-line"><label>Wachtwoord</label><input id="password" type="password" required></div>
+    <div class="field-line"><label>2FA-code (authenticator-app)</label><input id="code" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" required></div>
+    <button class="btn" type="submit">Inloggen</button>
+    <div class="msg" id="msg"></div>
+  </form>
+</div>
+<script>
+document.getElementById('login-form').addEventListener('submit', async (e)=>{
+  e.preventDefault();
+  const msg = document.getElementById('msg');
+  msg.textContent = '';
+  const email = document.getElementById('email').value.trim();
+  const password = document.getElementById('password').value;
+  const code = document.getElementById('code').value.trim();
+  try{
+    const res = await fetch('/api/login', {
+      method:'POST',
+      headers:{'content-type':'application/json'},
+      body: JSON.stringify({ email, password, code })
+    });
+    const data = await res.json();
+    if(!res.ok){
+      msg.textContent = data.error || 'Inloggen mislukt.';
+      return;
+    }
+    const params = new URLSearchParams(window.location.search);
+    window.location.href = params.get('next') || '/index.html';
+  }catch(err){
+    msg.textContent = 'Kon de server niet bereiken.';
+  }
+});
+</script>
+</body>
+</html>

@@ -174,6 +174,7 @@ table.items td.idx{
 <div class="topnav no-print">
   <a href="index.html" class="active">Factuur</a>
   <a href="boekhouden.html">Boekhouden</a>
+  <a href="#" id="logout-link" style="margin-left:auto;">Uitloggen</a>
 </div>
 
 <div class="sheet" id="sheet">
@@ -353,6 +354,11 @@ function recalc(){
 }
 
 document.getElementById('add-item').addEventListener('click', ()=>{ addItem('',1,0,21); recalc(); });
+document.getElementById('logout-link').addEventListener('click', async (e)=>{
+  e.preventDefault();
+  await fetch('/api/logout', { method:'POST' });
+  window.location.href = '/login.html';
+});
 document.getElementById('btw-verlegd').addEventListener('change', recalc);
 document.getElementById('from-kvk').addEventListener('input', e=>{
   document.getElementById('footer-kvk').textContent = e.target.value;
