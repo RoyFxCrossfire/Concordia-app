@@ -424,6 +424,29 @@ function loadInvoiceData(data){
   recalc();
 }
 
+async function saveDefaultClient(){
+  const toName = document.getElementById('to-name').value;
+  const toAddress = document.getElementById('to-address').value;
+  const toVat = document.getElementById('to-vat').value;
+  if(!toName && !toAddress) return;
+  try{
+    await storage.set('client:default', JSON.stringify({toName, toAddress, toVat}));
+  }catch(e){}
+}
+
+async function loadDefaultClient(){
+  try{
+    const r = await storage.get('client:default');
+    return JSON.parse(r.value);
+  }catch(e){
+    return null;
+  }
+}
+
+['to-name','to-address','to-vat'].forEach(id=>{
+  document.getElementById(id).addEventListener('blur', saveDefaultClient);
+});
+
 async function nextInvoiceNumber(){
   try{
     const list = await storage.list('invoices:');
@@ -478,6 +501,7 @@ document.getElementById('save-btn').addEventListener('click', async ()=>{
     const res = await storage.set('invoices:' + data.number, JSON.stringify(data));
     if(res){
       setStatus('Factuur ' + data.number + ' opgeslagen.', true);
+      await saveDefaultClient();
       refreshSavedList();
     } else {
       setStatus('Opslaan mislukt.', false);
@@ -489,12 +513,20 @@ document.getElementById('save-btn').addEventListener('click', async ()=>{
 
 document.getElementById('new-btn').addEventListener('click', async ()=>{
   const num = await nextInvoiceNumber();
-  loadInvoiceData({number:num, date:todayISO(), due:todayISO(14)});
+  const client = await loadDefaultClient();
+  loadInvoiceData({
+    number:num, date:todayISO(), due:todayISO(14),
+    toName: client && client.toName, toAddress: client && client.toAddress, toVat: client && client.toVat
+  });
 });
 
 (async function init(){
   const num = await nextInvoiceNumber();
-  loadInvoiceData({number:num, date:todayISO(), due:todayISO(14)});
+  const client = await loadDefaultClient();
+  loadInvoiceData({
+    number:num, date:todayISO(), due:todayISO(14),
+    toName: client && client.toName, toAddress: client && client.toAddress, toVat: client && client.toVat
+  });
   refreshSavedList();
 })();
 </script>
