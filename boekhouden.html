@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<title>Concordia Venture — Boekhouden</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Source+Serif+4:ital,wght@0,400;0,600;1,400&family=JetBrains+Mono:wght@400;500&display=swap');
+
+:root{
+  --ink:#16233C;
+  --paper:#EEF0EA;
+  --paper-2:#F8F8F4;
+  --copper:#B5622E;
+  --signal:#3E6B54;
+  --line:#D3D0C4;
+  --danger:#A32D2D;
+  --text-soft:#5B5F55;
+}
+*{box-sizing:border-box;}
+body{
+  margin:0;
+  background:var(--paper);
+  font-family:'Source Serif 4', Georgia, serif;
+  color:var(--ink);
+  padding:32px 16px 80px;
+}
+.wrap{ max-width:900px; margin:0 auto; }
+.topnav{ display:flex; gap:16px; font-family:'JetBrains Mono', monospace; font-size:12px; margin-bottom:16px; }
+.topnav a{ color:var(--text-soft); text-decoration:none; padding-bottom:2px; }
+.topnav a.active{ color:var(--copper); border-bottom:1px solid var(--copper); }
+.topnav a:hover{ color:var(--copper); }
+h1{
+  font-family:'Space Grotesk', sans-serif; font-weight:600; font-size:22px; margin:0 0 4px;
+}
+.sub{ font-family:'JetBrains Mono', monospace; font-size:11px; color:var(--text-soft); margin:0 0 24px; }
+.wire{
+  height:3px;
+  background:repeating-linear-gradient(90deg, var(--copper) 0 10px, transparent 10px 16px);
+  margin:0 0 24px;
+}
+.cards{ display:grid; grid-template-columns:repeat(4, 1fr); gap:12px; margin-bottom:28px; }
+.card{
+  background:var(--paper-2); border:1px solid var(--line); padding:14px 16px;
+}
+.card label{
+  display:block; font-family:'JetBrains Mono', monospace; font-size:10px; text-transform:uppercase;
+  letter-spacing:0.05em; color:var(--text-soft); margin-bottom:6px;
+}
+.card .val{ font-family:'Space Grotesk', sans-serif; font-size:20px; font-weight:600; }
+.card.accent .val{ color:var(--copper); }
+.section{ background:var(--paper-2); border:1px solid var(--line); padding:20px 24px; margin-bottom:20px; }
+.section h2{
+  font-family:'Space Grotesk', sans-serif; font-size:13px; text-transform:uppercase; letter-spacing:0.06em;
+  color:var(--copper); margin:0 0 14px; font-weight:600;
+}
+table{ width:100%; border-collapse:collapse; font-family:'JetBrains Mono', monospace; font-size:12px; }
+th{ text-align:left; color:var(--text-soft); font-weight:500; border-bottom:1px solid var(--ink); padding:6px 8px; }
+td{ padding:6px 8px; border-bottom:1px solid var(--line); }
+td.num{ text-align:right; white-space:nowrap; }
+.quarter-select{
+  font-family:'JetBrains Mono', monospace; font-size:12px; padding:6px 10px; border:1px solid var(--line);
+  background:var(--paper-2); color:var(--ink);
+}
+.add-expense{ display:grid; grid-template-columns:2fr 1fr 1fr 1fr auto; gap:10px; align-items:end; margin-top:14px; }
+.add-expense .field-line label{
+  display:block; font-family:'JetBrains Mono', monospace; font-size:10px; color:var(--text-soft); margin-bottom:2px;
+}
+.add-expense input, .add-expense select{
+  width:100%; border:none; border-bottom:1px solid var(--line); background:transparent;
+  font-family:'Source Serif 4', serif; font-size:13px; padding:4px 0;
+}
+.add-expense input:focus, .add-expense select:focus{ outline:none; border-bottom-color:var(--copper); }
+.btn{
+  font-family:'Space Grotesk', sans-serif; font-size:12px; font-weight:500;
+  padding:8px 14px; border:1px solid var(--ink); background:var(--ink); color:var(--paper-2); cursor:pointer;
+}
+.btn.secondary{ background:transparent; color:var(--ink); }
+.btn:hover{ opacity:0.85; }
+.remove-btn{
+  background:none; border:1px solid var(--line); color:var(--danger); font-size:11px;
+  font-family:'JetBrains Mono', monospace; cursor:pointer; padding:2px 7px;
+}
+.empty-note{ font-family:'JetBrains Mono', monospace; font-size:12px; color:var(--text-soft); }
+.export-row{ display:flex; justify-content:flex-end; gap:10px; margin-top:14px; }
+@media (max-width:700px){
+  .cards{ grid-template-columns:repeat(2, 1fr); }
+  .add-expense{ grid-template-columns:1fr; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topnav">
+    <a href="index.html">Factuur</a>
+    <a href="boekhouden.html" class="active">Boekhouden</a>
+  </div>
+  <h1>Boekhouden overzicht</h1>
+  <p class="sub">Concordia Venture — lokaal overzicht op basis van je facturen en uitgaven. Vervangt e-boekhouden.nl niet, maar geeft snel inzicht.</p>
+  <div class="wire"></div>
+
+  <div class="cards">
+    <div class="card"><label>Omzet (excl. BTW)</label><div class="val" id="c-omzet">€ 0,00</div></div>
+    <div class="card"><label>Uitgaven (excl. BTW)</label><div class="val" id="c-uitgaven">€ 0,00</div></div>
+    <div class="card accent"><label>BTW te betalen</label><div class="val" id="c-btw">€ 0,00</div></div>
+    <div class="card"><label>Resultaat</label><div class="val" id="c-resultaat">€ 0,00</div></div>
+  </div>
+
+  <div class="section">
+    <h2>Facturen (inkomsten)</h2>
+    <div id="invoices-table"><span class="empty-note">Nog geen facturen opgeslagen. Sla facturen op via de factuurpagina.</span></div>
+  </div>
+
+  <div class="section">
+    <h2>Uitgaven</h2>
+    <div id="expenses-table"><span class="empty-note">Nog geen uitgaven toegevoegd.</span></div>
+    <div class="add-expense">
+      <div class="field-line"><label>Omschrijving</label><input id="exp-desc" placeholder="Bijv. materiaal, software"></div>
+      <div class="field-line"><label>Datum</label><input id="exp-date" type="date"></div>
+      <div class="field-line"><label>Bedrag excl. BTW (€)</label><input id="exp-amount" type="number" step="0.01" min="0"></div>
+      <div class="field-line"><label>BTW%</label>
+        <select id="exp-btw">
+          <option value="21">21%</option>
+          <option value="9">9%</option>
+          <option value="0">0%</option>
+        </select>
+      </div>
+      <button class="btn" id="add-expense-btn">Toevoegen</button>
+    </div>
+    <div class="export-row">
+      <button class="btn secondary" id="export-csv-btn">Exporteren als CSV</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const storage = {
+  async get(key){
+    const v = localStorage.getItem(key);
+    if(v===null) throw new Error('not found');
+    return {key, value:v};
+  },
+  async set(key, value){
+    localStorage.setItem(key, value);
+    return {key, value};
+  },
+  async delete(key){
+    localStorage.removeItem(key);
+    return {key, deleted:true};
+  },
+  async list(prefix){
+    const keys = Object.keys(localStorage).filter(k => !prefix || k.startsWith(prefix));
+    return {keys};
+  }
+};
+
+function fmt(n){
+  return new Intl.NumberFormat('nl-NL', {minimumFractionDigits:2, maximumFractionDigits:2}).format(n||0);
+}
+
+async function loadInvoices(){
+  const list = await storage.list('invoices:');
+  const rows = await Promise.all(list.keys.map(k=>storage.get(k).catch(()=>null)));
+  return rows.filter(Boolean).map(r=>{
+    try{ return JSON.parse(r.value); }catch(e){ return null; }
+  }).filter(Boolean);
+}
+
+async function loadExpenses(){
+  const list = await storage.list('expenses:');
+  const rows = await Promise.all(list.keys.map(k=>storage.get(k).catch(()=>null)));
+  return rows.filter(Boolean).map(r=>{
+    try{ return {id:r.key, ...JSON.parse(r.value)}; }catch(e){ return null; }
+  }).filter(Boolean).sort((a,b)=> (a.date||'') < (b.date||'') ? 1 : -1);
+}
+
+function invoiceTotals(inv){
+  const subtotal = inv.items.reduce((s,it)=>s + (it.qty*it.price), 0);
+  const btw = inv.btwVerlegd ? 0 : inv.items.reduce((s,it)=>s + (it.qty*it.price*(it.btw/100)), 0);
+  return {subtotal, btw, total: subtotal + btw};
+}
+
+async function renderAll(){
+  const invoices = await loadInvoices();
+  const expenses = await loadExpenses();
+
+  let omzet = 0, btwOntvangen = 0;
+  const invRows = invoices.map(inv=>{
+    const t = invoiceTotals(inv);
+    omzet += t.subtotal;
+    btwOntvangen += t.btw;
+    return `<tr><td>${inv.number}</td><td>${inv.date||''}</td><td>${inv.toName||'(geen klant)'}</td><td class="num">€ ${fmt(t.subtotal)}</td><td class="num">€ ${fmt(t.btw)}</td><td class="num">€ ${fmt(t.total)}</td></tr>`;
+  });
+
+  const invTableEl = document.getElementById('invoices-table');
+  if(invoices.length === 0){
+    invTableEl.innerHTML = '<span class="empty-note">Nog geen facturen opgeslagen. Sla facturen op via de factuurpagina.</span>';
+  } else {
+    invTableEl.innerHTML = `<table><thead><tr><th>Factuurnr.</th><th>Datum</th><th>Klant</th><th>Subtotaal</th><th>BTW</th><th>Totaal</th></tr></thead><tbody>${invRows.join('')}</tbody></table>`;
+  }
+
+  let uitgavenTotaal = 0, btwBetaald = 0;
+  const expRows = expenses.map(exp=>{
+    const btwBedrag = exp.amount * (exp.btw/100);
+    uitgavenTotaal += exp.amount;
+    btwBetaald += btwBedrag;
+    return `<tr><td>${exp.desc||''}</td><td>${exp.date||''}</td><td class="num">€ ${fmt(exp.amount)}</td><td class="num">${exp.btw}%</td><td class="num">€ ${fmt(btwBedrag)}</td><td><button class="remove-btn" data-id="${exp.id}">×</button></td></tr>`;
+  });
+
+  const expTableEl = document.getElementById('expenses-table');
+  if(expenses.length === 0){
+    expTableEl.innerHTML = '<span class="empty-note">Nog geen uitgaven toegevoegd.</span>';
+  } else {
+    expTableEl.innerHTML = `<table><thead><tr><th>Omschrijving</th><th>Datum</th><th>Bedrag</th><th>BTW%</th><th>BTW</th><th></th></tr></thead><tbody>${expRows.join('')}</tbody></table>`;
+    expTableEl.querySelectorAll('.remove-btn').forEach(btn=>{
+      btn.addEventListener('click', async ()=>{
+        await storage.delete(btn.dataset.id);
+        renderAll();
+      });
+    });
+  }
+
+  document.getElementById('c-omzet').textContent = '€ ' + fmt(omzet);
+  document.getElementById('c-uitgaven').textContent = '€ ' + fmt(uitgavenTotaal);
+  document.getElementById('c-btw').textContent = '€ ' + fmt(btwOntvangen - btwBetaald);
+  document.getElementById('c-resultaat').textContent = '€ ' + fmt(omzet - uitgavenTotaal);
+
+  window._exportData = {invoices, expenses};
+}
+
+document.getElementById('add-expense-btn').addEventListener('click', async ()=>{
+  const desc = document.getElementById('exp-desc').value.trim();
+  const date = document.getElementById('exp-date').value;
+  const amount = parseFloat(document.getElementById('exp-amount').value);
+  const btw = parseFloat(document.getElementById('exp-btw').value);
+  if(!desc || isNaN(amount) || amount <= 0){
+    alert('Vul een omschrijving en een geldig bedrag in.');
+    return;
+  }
+  const id = 'expenses:' + Date.now();
+  await storage.set(id, JSON.stringify({desc, date, amount, btw}));
+  document.getElementById('exp-desc').value = '';
+  document.getElementById('exp-amount').value = '';
+  renderAll();
+});
+
+document.getElementById('export-csv-btn').addEventListener('click', ()=>{
+  const {invoices, expenses} = window._exportData || {invoices:[], expenses:[]};
+  let csv = 'type;referentie;datum;omschrijving;bedrag_excl_btw;btw\n';
+  invoices.forEach(inv=>{
+    const t = invoiceTotals(inv);
+    csv += `inkomsten;${inv.number};${inv.date||''};${(inv.toName||'').replace(/;/g,',')};${t.subtotal.toFixed(2)};${t.btw.toFixed(2)}\n`;
+  });
+  expenses.forEach(exp=>{
+    csv += `uitgave;;${exp.date||''};${(exp.desc||'').replace(/;/g,',')};${exp.amount.toFixed(2)};${(exp.amount*exp.btw/100).toFixed(2)}\n`;
+  });
+  const blob = new Blob([csv], {type:'text/csv'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'concordia-venture-boekhouden.csv';
+  a.click();
+  URL.revokeObjectURL(url);
+});
+
+renderAll();
+</script>
+</body>
+</html>
