@@ -62,7 +62,7 @@ document.getElementById('login-form').addEventListener('submit', async (e)=>{
       return;
     }
     const params = new URLSearchParams(window.location.search);
-    window.location.href = params.get('next') || '/index.html';
+    window.location.href = params.get('next') || '/factuur.html';
   }catch(err){
     msg.textContent = 'Kon de server niet bereiken.';
   }
