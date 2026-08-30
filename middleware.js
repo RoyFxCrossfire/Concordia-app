@@ -23,7 +23,7 @@ async function verifySession(token, secret) {
 }
 
 export const config = {
-  matcher: ['/factuur.html', '/boekhouden.html']
+  matcher: ['/', '/index.html', '/boekhouden.html']
 };
 
 export default async function middleware(request) {

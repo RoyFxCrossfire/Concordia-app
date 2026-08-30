@@ -2,14 +2,10 @@
 
 Volledig gratis te hosten op Vercel (Edge Functions, geen database):
 
-- `index.html` — **publieke voorpagina** (wie is Concordia Venture, wat doen we) — voor iedereen zichtbaar, geen login nodig
-- `factuur.html` — factuurgenerator (beveiligd, alleen voor jou)
+- `index.html` — factuurgenerator (beveiligd, alleen voor jou)
 - `boekhouden.html` — overzicht van omzet, uitgaven en BTW (beveiligd)
-- `login.html` / `setup.html` — inloggen en eenmalige accountconfiguratie. Deze
-  pagina's staan nergens gelinkt op de publieke voorpagina — bereikbaar via
-  een directe link (bookmark 'm), maar niet geheim: iedereen die de URL raadt
-  komt op een login-scherm, niet zomaar bij je gegevens.
-- `middleware.js` — blokkeert factuur.html en boekhouden.html zonder geldige sessie
+- `login.html` / `setup.html` — inloggen en eenmalige accountconfiguratie
+- `middleware.js` — blokkeert index.html en boekhouden.html zonder geldige sessie
 
 ## Belangrijk: opslag van facturen/uitgaven is lokaal per browser
 
