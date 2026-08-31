@@ -97,6 +97,9 @@ gebouwd tegen de schema's uit hun eigen Swagger-documentatie.
   header) en "Try it out".
 - `EBOEKHOUDEN_REVENUE_LEDGER_ID` — de omzetrekening waarop factuurregels
   geboekt worden (bijv. "8000 Omzet groep 1"). Vind je via `GET /v1/ledger`.
+- `EBOEKHOUDEN_DEBTOR_LEDGER_ID` — de debiteurenrekening (bijv. "1300
+  Debiteuren"). Zorgt dat een factuur ook als openstaande post verschijnt,
+  zodat je 'm later kunt afletteren tegen een binnenkomende betaling.
 - `EBOEKHOUDEN_BANK_LEDGER_ID` — grootboek-ID van de rekening waarmee je
   uitgaven betaalt (bijv. je zakelijke bankrekening). Vind je via
   `GET /v1/ledger`.

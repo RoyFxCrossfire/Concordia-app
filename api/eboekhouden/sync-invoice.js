@@ -21,6 +21,11 @@ export default async function handler(request) {
     return jsonResponse({ error: 'EBOEKHOUDEN_TEMPLATE_ID ontbreekt in Vercel.' }, 500);
   }
 
+  const debtorLedgerId = process.env.EBOEKHOUDEN_DEBTOR_LEDGER_ID;
+  if (!debtorLedgerId) {
+    return jsonResponse({ error: 'EBOEKHOUDEN_DEBTOR_LEDGER_ID ontbreekt in Vercel.' }, 500);
+  }
+
   const body = await request.json().catch(() => ({}));
   const { invoice, relationId } = body;
   if (!invoice || !invoice.number || !invoice.items || invoice.items.length === 0) {
@@ -91,7 +96,11 @@ export default async function handler(request) {
     TermOfPayment: computeTermOfPayment(invoice.date, invoice.due),
     InExVat: 'EX',
     TemplateId: parseInt(templateId, 10),
-    Items: items
+    Items: items,
+    Mutation: {
+      Description: invoice.notes || ('Factuur ' + invoice.number),
+      LedgerId: parseInt(debtorLedgerId, 10)
+    }
   };
   if (invoice.notes) invoicePayload.Text = invoice.notes;
 

@@ -443,11 +443,13 @@ document.getElementById('sync-eboekhouden-btn').addEventListener('click', async 
   msg.textContent = 'Bezig met synchroniseren...';
   const invoiceData = collectInvoiceData();
   const client = await loadDefaultClient();
+  const sameClient = client && client.toName && invoiceData.toName && client.toName.trim().toLowerCase() === invoiceData.toName.trim().toLowerCase();
+  const relationIdToReuse = sameClient ? client.eboekhoudenRelationId : null;
   try{
     const res = await fetch('/api/eboekhouden/sync-invoice', {
       method:'POST',
       headers:{'content-type':'application/json'},
-      body: JSON.stringify({ invoice: invoiceData, relationId: client && client.eboekhoudenRelationId })
+      body: JSON.stringify({ invoice: invoiceData, relationId: relationIdToReuse })
     });
     const data = await res.json();
     if(!res.ok){
