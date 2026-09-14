@@ -151,9 +151,15 @@ table.items td.idx{
   border:1px solid var(--line); font-family:'JetBrains Mono', monospace; font-size:12px;
 }
 .saved-panel h4{ margin:0 0 10px; font-family:'Space Grotesk', sans-serif; font-size:12px; color:var(--text-soft); text-transform:uppercase; letter-spacing:0.06em;}
-.saved-item{ display:flex; justify-content:space-between; padding:6px 0; border-bottom:1px solid var(--line); cursor:pointer; }
-.saved-item:hover{ color:var(--copper); }
+.saved-item{ display:flex; justify-content:space-between; align-items:center; gap:10px; padding:6px 0; border-bottom:1px solid var(--line); }
 .saved-item:last-child{ border-bottom:none; }
+.saved-item-info{ display:flex; justify-content:space-between; flex:1; gap:10px; cursor:pointer; }
+.saved-item-info:hover{ color:var(--copper); }
+.saved-item .del-btn{
+  background:none; border:1px solid var(--line); color:var(--danger); font-size:11px;
+  font-family:'JetBrains Mono', monospace; cursor:pointer; padding:2px 7px; flex-shrink:0;
+}
+.saved-item .del-btn:hover{ border-color:var(--danger); }
 .status-msg{ font-family:'JetBrains Mono', monospace; font-size:11px; color:var(--signal); min-height:14px; }
 .topnav{ max-width:820px; margin:0 auto 16px; display:flex; gap:16px; font-family:'JetBrains Mono', monospace; font-size:12px; }
 .topnav a{ color:var(--text-soft); text-decoration:none; padding-bottom:2px; }
@@ -509,14 +515,30 @@ async function refreshSavedList(){
     }).filter(Boolean).sort((a,b)=> (a.number||'') < (b.number||'') ? 1 : -1);
     panel.innerHTML = parsed.map(inv=>{
       const total = inv.items.reduce((s,it)=>s + it.qty*it.price*(inv.btwVerlegd?1:(1+it.btw/100)),0);
-      return `<div class="saved-item" data-num="${inv.number}"><span>${inv.number} — ${inv.toName||'(geen klant)'}</span><span>€ ${fmt(total)}</span></div>`;
+      return `<div class="saved-item" data-num="${inv.number}">
+        <span class="saved-item-info"><span>${inv.number} — ${inv.toName||'(geen klant)'}</span><span>€ ${fmt(total)}</span></span>
+        <button class="del-btn no-print" data-num="${inv.number}" title="Factuur verwijderen">×</button>
+      </div>`;
     }).join('');
-    panel.querySelectorAll('.saved-item').forEach(el=>{
+    panel.querySelectorAll('.saved-item-info').forEach(el=>{
       el.addEventListener('click', async ()=>{
+        const num = el.closest('.saved-item').dataset.num;
         try{
-          const r = await storage.get('invoices:' + el.dataset.num);
+          const r = await storage.get('invoices:' + num);
           if(r) loadInvoiceData(JSON.parse(r.value));
         }catch(e){ setStatus('Kon factuur niet laden.', false); }
+      });
+    });
+    panel.querySelectorAll('.del-btn').forEach(btn=>{
+      btn.addEventListener('click', async (e)=>{
+        e.stopPropagation();
+        const num = btn.dataset.num;
+        if(!confirm('Factuur ' + num + ' verwijderen? Dit kan niet ongedaan worden gemaakt.')) return;
+        try{
+          await storage.delete('invoices:' + num);
+          setStatus('Factuur ' + num + ' verwijderd.', true);
+          refreshSavedList();
+        }catch(e){ setStatus('Verwijderen mislukt.', false); }
       });
     });
   }catch(e){

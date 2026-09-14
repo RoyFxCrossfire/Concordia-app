@@ -186,7 +186,7 @@ async function loadInvoices(){
   const list = await storage.list('invoices:');
   const rows = await Promise.all(list.keys.map(k=>storage.get(k).catch(()=>null)));
   return rows.filter(Boolean).map(r=>{
-    try{ return JSON.parse(r.value); }catch(e){ return null; }
+    try{ return {id:r.key, ...JSON.parse(r.value)}; }catch(e){ return null; }
   }).filter(Boolean);
 }
 
@@ -213,14 +213,21 @@ async function renderAll(){
     const t = invoiceTotals(inv);
     omzet += t.subtotal;
     btwOntvangen += t.btw;
-    return `<tr><td>${inv.number}</td><td>${inv.date||''}</td><td>${inv.toName||'(geen klant)'}</td><td class="num">€ ${fmt(t.subtotal)}</td><td class="num">€ ${fmt(t.btw)}</td><td class="num">€ ${fmt(t.total)}</td></tr>`;
+    return `<tr><td>${inv.number}</td><td>${inv.date||''}</td><td>${inv.toName||'(geen klant)'}</td><td class="num">€ ${fmt(t.subtotal)}</td><td class="num">€ ${fmt(t.btw)}</td><td class="num">€ ${fmt(t.total)}</td><td><button class="remove-btn" data-id="${inv.id}">×</button></td></tr>`;
   });
 
   const invTableEl = document.getElementById('invoices-table');
   if(invoices.length === 0){
     invTableEl.innerHTML = '<span class="empty-note">Nog geen facturen opgeslagen. Sla facturen op via de factuurpagina.</span>';
   } else {
-    invTableEl.innerHTML = `<table><thead><tr><th>Factuurnr.</th><th>Datum</th><th>Klant</th><th>Subtotaal</th><th>BTW</th><th>Totaal</th></tr></thead><tbody>${invRows.join('')}</tbody></table>`;
+    invTableEl.innerHTML = `<table><thead><tr><th>Factuurnr.</th><th>Datum</th><th>Klant</th><th>Subtotaal</th><th>BTW</th><th>Totaal</th><th></th></tr></thead><tbody>${invRows.join('')}</tbody></table>`;
+    invTableEl.querySelectorAll('.remove-btn').forEach(btn=>{
+      btn.addEventListener('click', async ()=>{
+        if(!confirm('Deze factuur verwijderen? Dit kan niet ongedaan worden gemaakt.')) return;
+        await storage.delete(btn.dataset.id);
+        renderAll();
+      });
+    });
   }
 
   let uitgavenTotaal = 0, btwBetaald = 0;
@@ -241,6 +248,7 @@ async function renderAll(){
     expTableEl.innerHTML = `<table><thead><tr><th>Omschrijving</th><th>Categorie</th><th>Datum</th><th>Bedrag</th><th>BTW%</th><th>BTW</th><th>e-Boekhouden</th><th></th></tr></thead><tbody>${expRows.join('')}</tbody></table>`;
     expTableEl.querySelectorAll('.remove-btn').forEach(btn=>{
       btn.addEventListener('click', async ()=>{
+        if(!confirm('Deze uitgave verwijderen? Dit kan niet ongedaan worden gemaakt.')) return;
         await storage.delete(btn.dataset.id);
         renderAll();
       });
